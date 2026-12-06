@@ -1,0 +1,51 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build:static
+        env:
+          # 仓库固定为 gdvzz/myw3，站点地址为 https://gdvzz.github.io/myw3/
+          # 若改为用户站点或绑定自定义域名根路径，请把两个 BASE_PATH 留空，并更新 SITE_URL
+          NEXT_PUBLIC_SITE_URL: https://gdvzz.github.io
+          NEXT_BASE_PATH: /myw3
+          NEXT_PUBLIC_BASE_PATH: /myw3
+      - uses: actions/configure-pages@v5
+        with:
+          # 首次运行自动启用 Pages（Source 设为 GitHub Actions）
+          enablement: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
