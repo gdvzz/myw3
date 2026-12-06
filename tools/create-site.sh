@@ -80,8 +80,9 @@ echo "  5. GitHub 仓库 Settings → Pages → Source 选择 GitHub Actions"
 echo
 
 # 若目标空仓库已存在，直接完成首次推送；否则给出提示。
-if git ls-remote --exit-code origin >/dev/null 2>&1; then
-  if [[ -n "$(git ls-remote origin)" ]]; then
+# 注意：空仓库的 ls-remote 输出为空但退出码为 0，不能用 --exit-code 判断。
+if remote_refs="$(git ls-remote origin 2>/dev/null)"; then
+  if [[ -n "$remote_refs" ]]; then
     echo "提示：origin 已有提交，未自动推送。确认后再执行 git push -u origin main。"
   else
     echo "==> origin 是空仓库，推送模板初始提交"
