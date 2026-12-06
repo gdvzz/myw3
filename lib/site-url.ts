@@ -1,11 +1,11 @@
 /**
  * 站点地址与子路径的统一来源，避免 sitemap / robots / canonical 各写一套。
  *
- * - NEXT_PUBLIC_SITE_URL：站点源站，默认 https://gdvzz.com；也可写成完整地址（含子路径）。
- * - NEXT_PUBLIC_BASE_PATH：GitHub Pages 项目仓库的子路径，例如 /myw3。
+ * - NEXT_PUBLIC_SITE_URL：站点完整地址，默认 https://gdvzz.com；含子路径时自动识别。
+ * - NEXT_BASE_PATH / NEXT_PUBLIC_BASE_PATH：可选，手动覆盖子路径（例如 /myw3）。
  */
 const rawSiteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://gdvzz.com").replace(/\/+$/, "");
-const rawBasePath = (process.env.NEXT_PUBLIC_BASE_PATH || "").replace(/\/+$/, "");
+const rawBasePath = (process.env.NEXT_BASE_PATH || process.env.NEXT_PUBLIC_BASE_PATH || "").replace(/\/+$/, "");
 
 const parsed = new URL(rawSiteUrl);
 

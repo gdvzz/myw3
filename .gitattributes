@@ -1,0 +1,6 @@
+# 派生站点自有文件：合并模板更新时保留本站版本。
+# 需要本地启用驱动（tools/sync-template.sh 会自动执行）：
+#   git config merge.ours.driver true
+content/** merge=ours
+lib/site-config.ts merge=ours
+public/CNAME merge=ours

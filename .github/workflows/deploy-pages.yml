@@ -26,13 +26,33 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
+
+      # 自动推导站点地址，派生仓库无需修改本文件：
+      #   项目仓库       → https://<owner>.github.io/<repo>
+      #   用户/组织站点  → https://<owner>.github.io
+      # 自定义域名：在仓库 Settings → Secrets and variables → Actions → Variables
+      # 新建 SITE_URL（完整地址，如 https://gdvzz.com）即可覆盖。
+      - name: Compute site URL
+        id: site
+        env:
+          SITE_URL_VAR: ${{ vars.SITE_URL }}
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER}"
+          repo="${GITHUB_REPOSITORY#*/}"
+          if [ -n "${SITE_URL_VAR}" ]; then
+            site_url="${SITE_URL_VAR}"
+          elif [ "${repo}" = "${owner}.github.io" ]; then
+            site_url="https://${owner}.github.io"
+          else
+            site_url="https://${owner}.github.io/${repo}"
+          fi
+          echo "site_url=${site_url}" >> "$GITHUB_OUTPUT"
+          echo "Building with NEXT_PUBLIC_SITE_URL=${site_url}"
+
       - run: npm run build:static
         env:
-          # 仓库固定为 gdvzz/myw3，站点地址为 https://gdvzz.github.io/myw3/
-          # 若改为用户站点或绑定自定义域名根路径，请把两个 BASE_PATH 留空，并更新 SITE_URL
-          NEXT_PUBLIC_SITE_URL: https://gdvzz.github.io
-          NEXT_BASE_PATH: /myw3
-          NEXT_PUBLIC_BASE_PATH: /myw3
+          NEXT_PUBLIC_SITE_URL: ${{ steps.site.outputs.site_url }}
+
       - uses: actions/configure-pages@v6
         with:
           # 首次运行自动启用 Pages（Source 设为 GitHub Actions）

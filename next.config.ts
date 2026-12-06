@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
+import { basePath } from "./lib/site-url";
 
 const isStatic = process.env.BUILD_TARGET === "static";
-const basePath = process.env.NEXT_BASE_PATH?.replace(/\/$/, "") || "";
 
 const nextConfig: NextConfig = {
   output: isStatic ? "export" : undefined,

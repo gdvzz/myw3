@@ -1,7 +1,7 @@
-# 个人网站规格说明书（v1.1）
+# 个人网站规格说明书（v1.2）
 
-> 状态：**规格已确认**；一期 M1–M6 已实现，lint / typecheck / 静态构建 / 服务端构建 / 运行验证均通过。等待你补充真实个人资料、项目文章素材与学校统一认证文档后进入二期。
-> 变更记录：v0.1 → v1.0 锁定技术栈、内容方案、部署形态与视觉基调；v1.0 → v1.1 同步一期实现结果（目录结构、认证接口、构建脚本与验证结论）。
+> 状态：**规格已确认**；一期 M1–M6 已实现，lint / typecheck / 静态构建 / 服务端构建 / 运行验证均通过。模板同步机制已落地，等待补充真实个人资料、项目文章素材与学校统一认证文档后进入二期。
+> 变更记录：v0.1 → v1.0 锁定技术栈、内容方案、部署形态与视觉基调；v1.0 → v1.1 同步一期实现结果（目录结构、认证接口、构建脚本与验证结论）；v1.1 → v1.2 增加模板与派生站点同步机制，GitHub Pages 工作流改为站点无关。
 
 ---
 
@@ -213,9 +213,10 @@ draft: false
 
 ### 6.1 GitHub Pages（已确认要配置）
 
-- 仓库：`github.com/gdvzz/myw3`（项目仓库），站点地址 `https://gdvzz.github.io/myw3/`。
-- push 到 `main` → GitHub Actions 执行 `build:static` → 发布 `out/`；工作流固定 `NEXT_BASE_PATH=/myw3`。
-- 支持自定义域名（`public/CNAME` + DNS，GitHub 自动签发 HTTPS）；绑定域名根路径时需把 `BASE_PATH` 清空。
+- 模板仓库：`github.com/gdvzz/myw3`（项目仓库），站点地址 `https://gdvzz.github.io/myw3/`。
+- push 到 `main` → GitHub Actions 执行 `build:static` → 发布 `out/`。
+- 工作流**站点无关**：项目仓库自动推导 `https://<owner>.github.io/<repo>` 及子路径；`<owner>.github.io` 仓库自动使用根路径。派生站点无需修改 CI。
+- 支持自定义域名（`public/CNAME` + DNS，GitHub 自动签发 HTTPS）；在仓库 Actions Variables 中设置 `SITE_URL` 为完整地址即可切换为根路径构建。
 - **限制**：只能托管静态文件，无法运行服务端登录回调；此模式登录为演示/占位。
 
 ### 6.2 国内云主机（已确认要配置）
@@ -236,6 +237,15 @@ draft: false
 
 - GitHub Actions：lint → typecheck → build → deploy（Pages）。
 - 云主机：Actions 构建后 rsync/SCP 发布，或服务器拉代码后构建。
+
+### 6.5 模板与派生站点同步（v1.2）
+
+- `myw3` 仅作模板；真实站点（`gdw3`、`aiw3`）通过 **克隆模板并保留共同历史** 创建，不使用 GitHub “Use this template”（不保留历史，无法后续 merge）。
+- 派生仓库保留两个远程：`origin`（站点仓库）与 `template`（`gdvzz/myw3`）。
+- 新建站点：`tools/create-site.sh <name> [dir]`。
+- 同步模板：`tools/sync-template.sh`，流程为 fetch → 展示新增提交 → merge。
+- 站点自有文件 `content/**`、`lib/site-config.ts`、`public/CNAME` 通过 `.gitattributes` 的 `merge=ours` 自动保留本站版本；其他冲突默认停下人工处理，`--prefer-site` 可全部保留本站版本。
+- SHA-256 约束：派生仓库必须与模板同为 SHA-256；从模板 clone 可保证，禁止与 SHA-1 仓库混用。
 
 ---
 
@@ -275,8 +285,12 @@ myw3/
 │  └─ site-config.ts          # 姓名、职称、邮箱、外链等占位资料
 ├─ server/                    # Node 服务与 /api/auth/* 认证端点
 ├─ deploy/nginx.conf          # 云主机 Nginx 示例
-├─ tools/spec_viewer.py       # 规格本地预览服务（见附录 A）
+├─ tools/
+│  ├─ create-site.sh          # 从模板创建派生站点
+│  ├─ sync-template.sh        # 派生站点同步模板更新
+│  └─ spec_viewer.py          # 规格本地预览服务（见附录 A）
 ├─ public/.nojekyll
+├─ .gitattributes             # 站点自有文件 merge=ours
 ├─ next.config.ts             # BUILD_TARGET 切换静态/服务端构建
 ├─ package.json
 └─ .env.example
@@ -294,6 +308,7 @@ myw3/
 | M4 | 登录骨架（接口 + Mock + 页面 + 权限判断） | 可演示登录/权限 | ✅ 完成 |
 | M5 | SEO / 响应式 / 性能优化 | 可发布版本 | ✅ 完成 |
 | M6 | 部署配置（GitHub Pages + 云主机两套） | CI 与部署文档 | ✅ 完成 |
+| M6.5 | 模板派生与同步（create / sync 脚本、站点无关 CI） | `gdw3` / `aiw3` 可持续同步模板 | ✅ 完成 |
 | M7（二期） | 学校统一认证对接 + 角色权限 + 内部内容 | 学院内部网站 | ⏳ 等待学校文档 |
 
 **验证结论**：`npm run lint`、`npm run typecheck`、`npm run build:static`、`npm run build:server` 全部通过；服务端 `/zh`、`/en`、`/api/auth/*` 签名 Cookie 会话与退出流程实测正常；浏览器端登录/退出、语言切换、主题持久化、英文回退、无控制台错误均已确认。

@@ -1,6 +1,5 @@
 import Link from "next/link";
-
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
+import { basePath } from "@/lib/site-url";
 
 const localeRedirect = `(function(){try{var saved=localStorage.getItem('site-locale');var lang=saved||(navigator.language||'').toLowerCase().startsWith('zh')?'zh':'en';if(lang!=='zh'&&lang!=='en')lang='zh';location.replace('${basePath}/'+lang);}catch(e){}})();`;
 
